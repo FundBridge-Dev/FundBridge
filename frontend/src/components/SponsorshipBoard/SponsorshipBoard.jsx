@@ -26,6 +26,7 @@ function formatDate(value) {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -48,6 +49,8 @@ export default function SponsorshipBoard({ pageSize = 12 }) {
   const [query, setQuery] = useState("");
   const [eventType, setEventType] = useState("");
   const [location, setLocation] = useState("");
+  const [minBudget, setMinBudget] = useState("");
+  const [maxBudget, setMaxBudget] = useState("");
   const [sort, setSort] = useState("date");
 
   const [loading, setLoading] = useState(true);
@@ -65,6 +68,8 @@ export default function SponsorshipBoard({ pageSize = 12 }) {
           q: query,
           eventType,
           location,
+          minBudget,
+          maxBudget,
           sort,
           page,
           limit: pageSize,
@@ -91,7 +96,7 @@ export default function SponsorshipBoard({ pageSize = 12 }) {
     return () => {
       active = false;
     };
-  }, [query, eventType, location, sort, page, pageSize]);
+  }, [query, eventType, location, minBudget, maxBudget, sort, page, pageSize]);
 
   function handleSearch(event) {
     event.preventDefault();
@@ -109,54 +114,67 @@ export default function SponsorshipBoard({ pageSize = 12 }) {
     setLocation(event.target.value);
   }
 
+  function handleMinBudgetChange(event) {
+    setPage(1);
+    setMinBudget(event.target.value);
+  }
+
+  function handleMaxBudgetChange(event) {
+    setPage(1);
+    setMaxBudget(event.target.value);
+  }
+
   function handleSortChange(event) {
     setPage(1);
     setSort(event.target.value);
   }
 
   return (
-    <main className="sponsorship-board">
-      <header className="sponsorship-board__header">
-        <p className="sponsorship-board__eyebrow">
-          FundBridge Sponsorship Board
-        </p>
-
-        <h1>Find events and projects that need sponsors</h1>
-
-        <p className="sponsorship-board__intro">
-          Browse sponsorship requests from student organizations, nonprofits,
-          and community groups.
-        </p>
+    <section className="sponsorship-board">
+      <div className="sponsorship-board__header">
+        <div>
+          <h1>Sponsorship requests</h1>
+          <p className="sponsorship-board__intro">
+            Events and projects from student organizations, nonprofits, and
+            community groups that need sponsors.
+          </p>
+        </div>
 
         <div className="sponsorship-board__actions">
-          <Link
-            className="sponsorship-board__primary-action"
-            to="/sponsorships/new"
-          >
+          <Link className="sponsorship-board__button" to="/sponsorships/new">
             Create request
           </Link>
 
           <Link
-            className="sponsorship-board__secondary-action"
+            className="sponsorship-board__button sponsorship-board__button--secondary"
             to="/saved-requests"
           >
             View saved requests
           </Link>
         </div>
-      </header>
+      </div>
 
-      <form className="sponsorship-board__filters" onSubmit={handleSearch}>
-        <label>
-          Search
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search events, locations, or benefits"
-          />
-        </label>
+      <form
+        className="sponsorship-board__filters"
+        role="search"
+        aria-label="Filter sponsorship requests"
+        onSubmit={handleSearch}
+      >
+        <div className="sponsorship-board__field sponsorship-board__field--search">
+          <label htmlFor="sponsorship-search">Search</label>
+          <div className="sponsorship-board__search-row">
+            <input
+              id="sponsorship-search"
+              type="search"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Search events, locations, or benefits"
+            />
+            <button type="submit">Search</button>
+          </div>
+        </div>
 
-        <label>
+        <label className="sponsorship-board__field">
           Event type
           <select value={eventType} onChange={handleEventTypeChange}>
             <option value="">All event types</option>
@@ -168,7 +186,7 @@ export default function SponsorshipBoard({ pageSize = 12 }) {
           </select>
         </label>
 
-        <label>
+        <label className="sponsorship-board__field">
           Location
           <input
             type="text"
@@ -178,7 +196,29 @@ export default function SponsorshipBoard({ pageSize = 12 }) {
           />
         </label>
 
-        <label>
+        <label className="sponsorship-board__field">
+          Min budget ($)
+          <input
+            type="number"
+            min="0"
+            step="100"
+            value={minBudget}
+            onChange={handleMinBudgetChange}
+          />
+        </label>
+
+        <label className="sponsorship-board__field">
+          Max budget ($)
+          <input
+            type="number"
+            min="0"
+            step="100"
+            value={maxBudget}
+            onChange={handleMaxBudgetChange}
+          />
+        </label>
+
+        <label className="sponsorship-board__field">
           Sort by
           <select value={sort} onChange={handleSortChange}>
             <option value="date">Upcoming date</option>
@@ -187,118 +227,121 @@ export default function SponsorshipBoard({ pageSize = 12 }) {
             <option value="audience">Largest audience</option>
           </select>
         </label>
-
-        <button type="submit">Search</button>
       </form>
 
-      <section aria-live="polite">
-        <div className="sponsorship-board__heading">
-          <h2>Sponsorship requests</h2>
-          <p className="sponsorship-board__count">
-            {total} {total === 1 ? "request" : "requests"} found
-          </p>
-        </div>
+      <p className="sponsorship-board__count" aria-live="polite">
+        {loading
+          ? "Loading…"
+          : `${total.toLocaleString()} ${total === 1 ? "request" : "requests"} found`}
+      </p>
 
-        {loading && <p>Loading sponsorship requests...</p>}
+      {error && (
+        <p className="sponsorship-board__error" role="alert">
+          {error}
+        </p>
+      )}
 
-        {error && <p role="alert">{error}</p>}
+      {!loading && !error && requests.length === 0 && (
+        <p className="sponsorship-board__empty">
+          No sponsorship requests match these filters. Try clearing some of
+          them.
+        </p>
+      )}
 
-        {!loading && !error && requests.length === 0 && (
-          <p>No sponsorship requests match your filters.</p>
-        )}
+      <ul className="sponsorship-board__list">
+        {requests.map((request) => {
+          const progress = getProgress(request);
 
-        {!loading && !error && requests.length > 0 && (
-          <ul className="sponsorship-board__list">
-            {requests.map((request) => {
-              const progress = getProgress(request);
+          return (
+            <li key={request._id}>
+              <article className="sponsorship-card">
+                <p className="sponsorship-card__type">{request.eventType}</p>
 
-              return (
-                <li key={request._id}>
-                  <article className="sponsorship-card">
-                    <p className="sponsorship-card__type">
-                      {request.eventType}
-                    </p>
+                <h2 className="sponsorship-card__title">
+                  <Link to={`/sponsorships/${request._id}`}>
+                    {request.location}
+                  </Link>
+                </h2>
 
-                    <h3>{request.location}</h3>
+                <p className="sponsorship-card__description">
+                  {request.description}
+                </p>
 
-                    <p className="sponsorship-card__description">
-                      {request.description}
-                    </p>
+                <dl className="sponsorship-card__details">
+                  <div>
+                    <dt>Event date</dt>
+                    <dd>{formatDate(request.eventDate)}</dd>
+                  </div>
 
-                    <dl className="sponsorship-card__details">
-                      <div>
-                        <dt>Event date</dt>
-                        <dd>{formatDate(request.eventDate)}</dd>
-                      </div>
+                  <div>
+                    <dt>Budget</dt>
+                    <dd>{formatCurrency(request.budget)}</dd>
+                  </div>
 
-                      <div>
-                        <dt>Budget</dt>
-                        <dd>{formatCurrency(request.budget)}</dd>
-                      </div>
+                  <div>
+                    <dt>Audience</dt>
+                    <dd>{request.audienceSize} people</dd>
+                  </div>
+                </dl>
 
-                      <div>
-                        <dt>Audience</dt>
-                        <dd>{request.audienceSize} people</dd>
-                      </div>
-                    </dl>
+                {request.sponsorBenefits && (
+                  <p className="sponsorship-card__benefits">
+                    <strong>Sponsor benefits:</strong> {request.sponsorBenefits}
+                  </p>
+                )}
 
-                    <div className="sponsorship-card__progress">
-                      <div className="sponsorship-card__progress-label">
-                        <span>Funding progress</span>
-                        <strong>{progress}%</strong>
-                      </div>
+                <div className="sponsorship-card__progress">
+                  <p className="sponsorship-card__progress-label">
+                    <span>Funding progress</span>
+                    <strong>{progress}%</strong>
+                  </p>
 
-                      <progress value={progress} max="100">
-                        {progress}%
-                      </progress>
+                  <progress
+                    value={progress}
+                    max="100"
+                    aria-label={`Funding progress for ${request.eventType} in ${request.location}`}
+                  >
+                    {progress}%
+                  </progress>
 
-                      <p>
-                        {formatCurrency(request.amountRaised)} raised of{" "}
-                        {formatCurrency(request.budget)}
-                      </p>
-                    </div>
+                  <p>
+                    {formatCurrency(request.amountRaised)} raised of{" "}
+                    {formatCurrency(request.budget)}
+                  </p>
+                </div>
+              </article>
+            </li>
+          );
+        })}
+      </ul>
 
-                    <Link
-                      className="sponsorship-card__link"
-                      to={`/sponsorships/${request._id}`}
-                    >
-                      View request
-                    </Link>
-                  </article>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {!loading && pages > 1 && (
-          <nav
-            className="sponsorship-board__pagination"
-            aria-label="Sponsorship pages"
+      {!loading && pages > 1 && (
+        <nav
+          className="sponsorship-board__pagination"
+          aria-label="Sponsorship pages"
+        >
+          <button
+            type="button"
+            onClick={() => setPage((currentPage) => currentPage - 1)}
+            disabled={page === 1}
           >
-            <button
-              type="button"
-              onClick={() => setPage((currentPage) => currentPage - 1)}
-              disabled={page === 1}
-            >
-              Previous
-            </button>
+            Previous
+          </button>
 
-            <p>
-              Page {page} of {pages}
-            </p>
+          <p>
+            Page {page} of {pages}
+          </p>
 
-            <button
-              type="button"
-              onClick={() => setPage((currentPage) => currentPage + 1)}
-              disabled={page === pages}
-            >
-              Next
-            </button>
-          </nav>
-        )}
-      </section>
-    </main>
+          <button
+            type="button"
+            onClick={() => setPage((currentPage) => currentPage + 1)}
+            disabled={page === pages}
+          >
+            Next
+          </button>
+        </nav>
+      )}
+    </section>
   );
 }
 
