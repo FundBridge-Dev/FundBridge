@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import PropTypes from "prop-types";
 import {
   deleteSponsorshipRequest,
+  getSavedRequests,
   getSponsorshipRequest,
   saveSponsorshipRequest,
   updateAmountRaised,
@@ -10,7 +11,20 @@ import {
 import "./SponsorshipDetail.css";
 
 function formatDate(value) {
-  return new Date(value).toLocaleDateString();
+  return new Date(value).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
 function progressPercent(request) {
@@ -25,11 +39,14 @@ function progressPercent(request) {
 export default function SponsorshipDetail({ currentUser }) {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [request, setRequest] = useState(null);
+  const [isSaved, setIsSaved] = useState(false);
   const [amountRaised, setAmountRaised] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const isLoggedIn = Boolean(currentUser);
 
   useEffect(() => {
     async function loadRequest() {
@@ -41,6 +58,16 @@ export default function SponsorshipDetail({ currentUser }) {
 
         setRequest(data);
         setAmountRaised(String(data.amountRaised ?? 0));
+
+        if (isLoggedIn) {
+          const saved = await getSavedRequests({ limit: 50 }).catch(() => ({
+            items: [],
+          }));
+          const items = saved.items ?? saved;
+          setIsSaved(
+            items.some((item) => String(item.requestId) === String(data._id))
+          );
+        }
       } catch (loadError) {
         setError(loadError.message);
       } finally {
@@ -49,11 +76,16 @@ export default function SponsorshipDetail({ currentUser }) {
     }
 
     loadRequest();
-  }, [id]);
+  }, [id, isLoggedIn]);
 
-  if (loading) return <p>Loading sponsorship request...</p>;
-  if (error) return <p role="alert">{error}</p>;
-  if (!request) return <p>Sponsorship request not found.</p>;
+  if (loading) return <p className="status-message">Loading…</p>;
+  if (!request) {
+    return (
+      <p className="status-message" role="alert">
+        {error || "Sponsorship request not found."}
+      </p>
+    );
+  }
 
   const currentUserId = currentUser?._id || currentUser?.id;
 
@@ -88,8 +120,13 @@ export default function SponsorshipDetail({ currentUser }) {
       setError("");
 
       await saveSponsorshipRequest(id);
+      setIsSaved(true);
     } catch (saveError) {
-      setError(saveError.message);
+      if (/already saved/i.test(saveError.message)) {
+        setIsSaved(true);
+      } else {
+        setError(saveError.message);
+      }
     } finally {
       setSaving(false);
     }
@@ -111,97 +148,137 @@ export default function SponsorshipDetail({ currentUser }) {
   }
 
   return (
-    <main className="sponsorship-detail">
-      <Link to="/sponsorships">Back to sponsorship requests</Link>
+    <article className="sponsorship-detail">
+      <Link className="sponsorship-detail__back" to="/sponsorships">
+        ← Back to sponsorship requests
+      </Link>
 
-      <h1>{request.eventType}</h1>
+      <header className="sponsorship-detail__header">
+        {request.isDemo && (
+          <p className="sponsorship-detail__demo">Demo data</p>
+        )}
+        <h1>{request.eventType}</h1>
+        <p className="sponsorship-detail__location">{request.location}</p>
+      </header>
 
-      {request.isDemo && <p>Demo data</p>}
-
-      <dl>
-        <dt>Event date</dt>
-        <dd>{formatDate(request.eventDate)}</dd>
-
-        <dt>Location</dt>
-        <dd>{request.location}</dd>
-
-        <dt>Audience size</dt>
-        <dd>{request.audienceSize}</dd>
-
-        <dt>Budget</dt>
-        <dd>${request.budget.toLocaleString()}</dd>
-
-        <dt>Sponsor benefits</dt>
-        <dd>{request.sponsorBenefits}</dd>
+      <dl className="sponsorship-detail__facts">
+        <div>
+          <dt>Event date</dt>
+          <dd>{formatDate(request.eventDate)}</dd>
+        </div>
+        <div>
+          <dt>Location</dt>
+          <dd>{request.location}</dd>
+        </div>
+        <div>
+          <dt>Audience size</dt>
+          <dd>{request.audienceSize} people</dd>
+        </div>
+        <div>
+          <dt>Budget</dt>
+          <dd>{formatCurrency(request.budget)}</dd>
+        </div>
       </dl>
 
-      <p>{request.description}</p>
+      <section className="sponsorship-detail__section">
+        <h2>Sponsor benefits</h2>
+        <p>{request.sponsorBenefits}</p>
+      </section>
 
-      <section aria-labelledby="funding-progress">
-        <h2 id="funding-progress">Funding progress</h2>
-
-        <progress value={request.amountRaised} max={request.budget}>
-          {percent}%
-        </progress>
-
-        <p>
-          ${request.amountRaised.toLocaleString()} raised of $
-          {request.budget.toLocaleString()} ({percent}%)
-        </p>
+      <section className="sponsorship-detail__section">
+        <h2>About this event</h2>
+        <p>{request.description}</p>
       </section>
 
       {isOwner && (
-        <form onSubmit={handleAmountSubmit}>
-          <label htmlFor="amount-raised">Update amount raised</label>
-
-          <input
-            id="amount-raised"
-            type="number"
-            min="0"
-            max={request.budget}
-            value={amountRaised}
-            onChange={(event) => setAmountRaised(event.target.value)}
-            required
-          />
-
-          <button type="submit" disabled={saving}>
-            Update amount
+        <div className="sponsorship-detail__owner-actions">
+          <Link
+            className="sponsorship-detail__edit"
+            to={`/sponsorships/${request._id}/edit`}
+          >
+            Edit request details
+          </Link>
+          <button
+            type="button"
+            className="sponsorship-detail__delete"
+            onClick={handleDelete}
+            disabled={saving}
+          >
+            Delete request
           </button>
-        </form>
+        </div>
       )}
 
-      <div className="sponsorship-detail__actions">
+      <section
+        className="sponsorship-detail__section"
+        aria-labelledby="funding-progress"
+      >
+        <h2 id="funding-progress">Funding progress</h2>
+        <progress
+          value={request.amountRaised}
+          max={request.budget}
+          aria-label="Funding progress"
+        >
+          {percent}%
+        </progress>
+        <p>
+          {formatCurrency(request.amountRaised)} raised of{" "}
+          {formatCurrency(request.budget)} ({percent}%)
+        </p>
+
         {isOwner && (
-          <>
-            <Link to={`/sponsorships/${request._id}/edit`}>
-              Edit request details
-            </Link>
-
-            <button
-              type="button"
-              className="sponsorship-detail__delete"
-              onClick={handleDelete}
-              disabled={saving}
-            >
-              Delete request
-            </button>
-          </>
+          <form
+            className="sponsorship-detail__amount"
+            onSubmit={handleAmountSubmit}
+          >
+            <label htmlFor="amount-raised">Update amount raised ($)</label>
+            <div className="sponsorship-detail__amount-row">
+              <input
+                id="amount-raised"
+                type="number"
+                min="0"
+                max={request.budget}
+                value={amountRaised}
+                onChange={(event) => setAmountRaised(event.target.value)}
+                required
+              />
+              <button type="submit" disabled={saving}>
+                Update amount
+              </button>
+            </div>
+          </form>
         )}
+      </section>
 
-        {currentUser && (
+      <div className="sponsorship-detail__actions">
+        {isLoggedIn && (
           <button
             type="button"
             className="sponsorship-detail__save"
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || isSaved}
           >
-            Save request
+            {isSaved ? "Saved ✓" : "Save request"}
           </button>
+        )}
+
+        {isLoggedIn && isSaved && (
+          <Link to="/saved-requests">View saved requests</Link>
+        )}
+
+        {!isLoggedIn && (
+          <Link to="/login" state={{ from: location }}>
+            Log in to save
+          </Link>
         )}
       </div>
 
-      {error && <p role="alert">{error}</p>}
-    </main>
+      {error && (
+        <p className="sponsorship-detail__error" role="alert">
+          {error}
+        </p>
+      )}
+    </article>
   );
 }
 

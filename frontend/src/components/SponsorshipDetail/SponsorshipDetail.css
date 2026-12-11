@@ -1,131 +1,156 @@
 .sponsorship-detail {
-  max-width: 54rem;
-  margin: 2.5rem auto 4rem;
-  padding: 1.25rem 1.5rem;
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.sponsorship-detail__back {
+  display: inline-block;
+  margin-bottom: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sponsorship-detail__demo {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.sponsorship-detail__header h1 {
+  margin: 0.5rem 0 0.25rem;
+}
+
+.sponsorship-detail__location {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--ink-soft);
+}
+
+.sponsorship-detail__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+  padding: 1.25rem;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 
-.sponsorship-detail > a {
-  color: var(--accent-strong);
-  font-weight: 600;
-}
-
-.sponsorship-detail h1 {
-  margin: 1.5rem 0 1rem;
-  font-size: clamp(2rem, 5vw, 3rem);
-}
-
-.sponsorship-detail dl {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 0.75rem 1rem;
-  margin: 1.5rem 0;
-}
-
-.sponsorship-detail dt {
-  font-weight: 600;
-}
-
-.sponsorship-detail dd {
-  margin: 0;
+.sponsorship-detail__facts dt {
+  font-size: 0.8rem;
   color: var(--ink-soft);
 }
 
-.sponsorship-detail section {
-  margin-top: 2rem;
-  padding: 1.25rem 1.5rem;
-  background: var(--accent-soft);
-  border-radius: var(--radius);
+.sponsorship-detail__facts dd {
+  margin: 0;
+  font-weight: 600;
 }
 
-.sponsorship-detail progress {
+.sponsorship-detail__section h2 {
+  font-size: 1.15rem;
+}
+
+.sponsorship-detail__section progress {
+  display: block;
   width: 100%;
-  height: 0.9rem;
+  height: 0.75rem;
   accent-color: var(--accent);
-}
-
-.sponsorship-detail form {
-  display: flex;
-  align-items: end;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-
-.sponsorship-detail form label {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.35rem;
-  font-weight: 600;
-}
-
-.sponsorship-detail input {
-  padding: 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-
-.sponsorship-detail form button {
-  padding: 0.7rem 1rem;
-  border: 0;
-  border-radius: 6px;
-  color: #ffffff;
-  background: var(--accent);
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .sponsorship-detail__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
-
-.sponsorship-detail__actions a,
-.sponsorship-detail__actions button {
-  padding: 0.8rem 1.2rem;
-  border: 0;
-  border-radius: var(--radius);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  text-decoration: none;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
 }
 
 .sponsorship-detail__actions a {
-  color: var(--accent-strong);
-  background: var(--accent-soft);
+  font-weight: 600;
 }
 
-.sponsorship-detail__actions .sponsorship-detail__save {
-  color: #ffffff;
+.sponsorship-detail__save,
+.sponsorship-detail__edit,
+.sponsorship-detail__amount button {
+  padding: 0.6rem 1.1rem;
+  border: none;
+  border-radius: 6px;
   background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.sponsorship-detail__actions .sponsorship-detail__save:hover {
+.sponsorship-detail__save:hover:not(:disabled),
+.sponsorship-detail__edit:hover,
+.sponsorship-detail__amount button:hover:not(:disabled) {
   background: var(--accent-strong);
 }
 
-.sponsorship-detail__actions .sponsorship-detail__delete {
-  color: #ffffff;
-  background: #b23b3b;
+.sponsorship-detail__save:disabled {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  cursor: default;
 }
 
-.sponsorship-detail__actions .sponsorship-detail__delete:hover {
-  background: #922f2f;
+.sponsorship-detail__owner {
+  padding: 1.25rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
-@media (max-width: 650px) {
-  .sponsorship-detail dl {
-    grid-template-columns: 1fr;
-  }
+.sponsorship-detail__owner h2 {
+  margin-top: 0;
+  font-size: 1.15rem;
+}
 
-  .sponsorship-detail form,
-  .sponsorship-detail__actions {
-    align-items: stretch;
-    flex-direction: column;
-  }
+.sponsorship-detail__amount {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
+}
+
+.sponsorship-detail__amount label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.sponsorship-detail__amount-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.sponsorship-detail__amount input {
+  width: 12rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.sponsorship-detail__owner-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.sponsorship-detail__delete {
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.sponsorship-detail__delete:hover:not(:disabled) {
+  background: #fdecea;
+}
+
+.sponsorship-detail__error {
+  color: var(--danger);
+  font-weight: 600;
 }
