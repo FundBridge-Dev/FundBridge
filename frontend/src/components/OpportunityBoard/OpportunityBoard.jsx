@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import OpportunityCard from "../OpportunityCard/OpportunityCard.jsx";
 import OpportunityFilters from "../OpportunityFilters/OpportunityFilters.jsx";
 import OpportunityPagination from "../OpportunityPagination/OpportunityPagination.jsx";
@@ -23,9 +23,36 @@ const DEFAULT_FILTERS = {
   mine: false,
 };
 
+function readFilters(searchParams) {
+  const filters = { ...DEFAULT_FILTERS };
+
+  for (const [key, value] of searchParams.entries()) {
+    if (key !== "page" && key !== "mine") {
+      filters[key] = value;
+    }
+  }
+
+  filters.mine = searchParams.get("mine") === "1";
+  return filters;
+}
+
+function writeFilter(params, name, value) {
+  if (name === "mine") {
+    if (value) params.set("mine", "1");
+    else params.delete("mine");
+    return;
+  }
+
+  if (value === (DEFAULT_FILTERS[name] ?? "")) {
+    params.delete(name);
+  } else {
+    params.set(name, value);
+  }
+}
+
 export default function OpportunityBoard({ user = null }) {
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const [result, setResult] = useState({ items: [], total: 0, pages: 1 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -33,14 +60,26 @@ export default function OpportunityBoard({ user = null }) {
     useSavedOpportunities(user);
 
   const isLoggedIn = Boolean(user);
+  const filters = readFilters(searchParams);
+  const page = Math.max(Number(searchParams.get("page")) || 1, 1);
   const mine = isLoggedIn && filters.mine;
+  const queryString = searchParams.toString();
 
   useEffect(() => {
     let ignore = false;
+    const params = new URLSearchParams(queryString);
+    const current = readFilters(params);
+    const currentPage = Math.max(Number(params.get("page")) || 1, 1);
+
     const timer = setTimeout(() => {
       setLoading(true);
       setError("");
-      searchOpportunities({ ...filters, mine, page, limit: PAGE_SIZE })
+      searchOpportunities({
+        ...current,
+        mine: isLoggedIn && current.mine,
+        page: currentPage,
+        limit: PAGE_SIZE,
+      })
         .then((data) => {
           if (!ignore) setResult(data);
         })
@@ -55,20 +94,35 @@ export default function OpportunityBoard({ user = null }) {
       ignore = true;
       clearTimeout(timer);
     };
-  }, [filters, mine, page]);
+  }, [queryString, isLoggedIn]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        "opportunityBoardSearch",
+        queryString ? `?${queryString}` : ""
+      );
+    } catch {
+      // Storage is unavailable, so the back link falls back to the plain board.
+    }
+  }, [queryString]);
 
   function handleFilterChange(name, value) {
-    setFilters((current) => ({ ...current, [name]: value }));
-    setPage(1);
+    const next = new URLSearchParams(searchParams);
+    writeFilter(next, name, value);
+    next.delete("page");
+    setSearchParams(next, { replace: true });
   }
 
   function handleReset() {
-    setFilters(DEFAULT_FILTERS);
-    setPage(1);
+    setSearchParams(new URLSearchParams());
   }
 
   function handlePageChange(nextPage) {
-    setPage(nextPage);
+    const next = new URLSearchParams(searchParams);
+    if (nextPage > 1) next.set("page", String(nextPage));
+    else next.delete("page");
+    setSearchParams(next);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -91,6 +145,14 @@ export default function OpportunityBoard({ user = null }) {
               >
                 Post an opportunity
               </Link>
+              <button
+                type="button"
+                className="opportunity-board__button opportunity-board__button--secondary"
+                aria-pressed={mine}
+                onClick={() => handleFilterChange("mine", !mine)}
+              >
+                {mine ? "Showing my posts" : "My posts"}
+              </button>
               <Link
                 className="opportunity-board__button opportunity-board__button--secondary"
                 to="/opportunities/saved"
@@ -100,7 +162,7 @@ export default function OpportunityBoard({ user = null }) {
             </>
           ) : (
             <p>
-              <Link to="/login" state={{ from: "/opportunities" }}>
+              <Link to="/login" state={{ from: location }}>
                 Log in
               </Link>{" "}
               to post or save opportunities.
@@ -119,7 +181,7 @@ export default function OpportunityBoard({ user = null }) {
       <p className="opportunity-board__count" aria-live="polite">
         {loading
           ? "Loading…"
-          : `${result.total.toLocaleString()} opportunities found`}
+          : `${result.total.toLocaleString()} ${mine ? "of your posts" : "opportunities"} found`}
       </p>
 
       {error && (
