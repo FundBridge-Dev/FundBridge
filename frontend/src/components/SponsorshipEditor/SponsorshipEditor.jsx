@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getSponsorshipRequest } from "../../api/sponsorshipRequestsAPI.js";
 import SponsorshipForm from "../SponsorshipForm/SponsorshipForm.jsx";
-import "./SponsorshipEditor.css";
 
 export default function SponsorshipEditor() {
   const { id } = useParams();
@@ -27,8 +26,14 @@ export default function SponsorshipEditor() {
     loadRequest();
   }, [id]);
 
-  if (loading) return <p>Loading sponsorship request...</p>;
-  if (error) return <p role="alert">{error}</p>;
+  if (loading) return <p className="status-message">Loading…</p>;
+  if (error) {
+    return (
+      <p className="status-message" role="alert">
+        {error}
+      </p>
+    );
+  }
 
   return <SponsorshipForm key={request?._id || "new"} request={request} />;
 }

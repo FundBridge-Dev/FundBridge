@@ -1,9 +1,16 @@
 import PropTypes from "prop-types";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { userShape } from "../../propTypes/userShape.js";
 import "./NavBar.css";
 
+const AUTH_PATHS = ["/login", "/register"];
+
 export default function NavBar({ user = null, onLogout }) {
+  const location = useLocation();
+  const authState = AUTH_PATHS.includes(location.pathname)
+    ? location.state
+    : { from: location };
+
   return (
     <header className="navbar">
       <Link className="navbar__brand" to="/">
@@ -31,8 +38,10 @@ export default function NavBar({ user = null, onLogout }) {
           </>
         ) : (
           <>
-            <NavLink to="/login">Log in</NavLink>
-            <Link className="navbar__button" to="/register">
+            <NavLink to="/login" state={authState}>
+              Log in
+            </NavLink>
+            <Link className="navbar__button" to="/register" state={authState}>
               Sign up
             </Link>
           </>

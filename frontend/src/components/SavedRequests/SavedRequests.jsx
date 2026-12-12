@@ -7,10 +7,28 @@ import {
 } from "../../api/sponsorshipRequestsAPI.js";
 import "./SavedRequests.css";
 
-const DECISIONS = ["under review", "contacted", "approved", "declined"];
+const DECISIONS = [
+  { value: "under_review", label: "Under review" },
+  { value: "contacted", label: "Contacted" },
+  { value: "approved", label: "Approved" },
+  { value: "declined", label: "Declined" },
+];
 
 function formatDate(value) {
-  return new Date(value).toLocaleDateString();
+  return new Date(value).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
 export default function SavedRequests() {
@@ -35,14 +53,16 @@ export default function SavedRequests() {
     loadSavedRequests();
   }, []);
 
-  async function handleDecisionChange(savedId, decision) {
+  async function handleDecisionChange(savedId, status) {
     try {
       setError("");
-      const updated = await updateSavedRequest(savedId, decision);
+      const updated = await updateSavedRequest(savedId, status);
 
       setSavedRequests((current) =>
         current.map((saved) =>
-          saved._id === updated._id ? { ...saved, ...updated } : saved
+          saved._id === updated._id
+            ? { ...saved, status: updated.status }
+            : saved
         )
       );
     } catch (updateError) {
@@ -62,60 +82,82 @@ export default function SavedRequests() {
     }
   }
 
-  if (loading) return <p>Loading saved requests...</p>;
-
   return (
-    <main className="saved-requests">
-      <h1>Saved sponsorship requests</h1>
+    <section className="saved-requests">
+      <Link className="saved-requests__back" to="/sponsorships">
+        ← Back to sponsorship requests
+      </Link>
 
-      {error && <p role="alert">{error}</p>}
+      <h1>My saved sponsorship requests</h1>
+      <p className="saved-requests__intro">
+        Track each request as under review, contacted, approved, or declined.
+      </p>
 
-      {savedRequests.length === 0 ? (
-        <p>You have not saved any sponsorship requests yet.</p>
-      ) : (
-        <ul>
-          {savedRequests.map((saved) => {
-            const request = saved.request ?? saved;
+      {loading && <p className="status-message">Loading…</p>}
 
-            return (
-              <li key={saved._id}>
+      {error && (
+        <p className="saved-requests__error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {!loading && !error && savedRequests.length === 0 && (
+        <p className="saved-requests__empty">
+          You have not saved any sponsorship requests yet.{" "}
+          <Link to="/sponsorships">Browse the Sponsorship Board</Link> and
+          select Save request on events you want to support.
+        </p>
+      )}
+
+      <ul className="saved-requests__list">
+        {savedRequests.map((saved) => {
+          const request = saved.request ?? saved;
+          const selectId = `decision-${saved._id}`;
+
+          return (
+            <li key={saved._id} className="saved-requests__item">
+              <div className="saved-requests__info">
                 <h2>
                   <Link to={`/sponsorships/${request._id}`}>
-                    {request.eventType}
+                    {request.eventType} in {request.location}
                   </Link>
                 </h2>
-
                 <p>
-                  {request.location} · {formatDate(request.eventDate)}
+                  {formatDate(request.eventDate)} ·{" "}
+                  {formatCurrency(request.budget)} budget ·{" "}
+                  {request.audienceSize} people
                 </p>
+              </div>
 
-                <label htmlFor={`decision-${saved._id}`}>
-                  Partnership decision
-                </label>
-
+              <div className="saved-requests__controls">
+                <label htmlFor={selectId}>Partnership decision</label>
                 <select
-                  id={`decision-${saved._id}`}
-                  value={saved.decision || "under review"}
+                  id={selectId}
+                  value={saved.status || "under_review"}
                   onChange={(event) =>
                     handleDecisionChange(saved._id, event.target.value)
                   }
                 >
                   {DECISIONS.map((decision) => (
-                    <option key={decision} value={decision}>
-                      {decision}
+                    <option key={decision.value} value={decision.value}>
+                      {decision.label}
                     </option>
                   ))}
                 </select>
 
-                <button type="button" onClick={() => handleRemove(saved._id)}>
+                <button
+                  type="button"
+                  className="saved-requests__remove"
+                  onClick={() => handleRemove(saved._id)}
+                >
                   Remove
                 </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </main>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

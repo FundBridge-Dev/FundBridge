@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import PropTypes from "prop-types";
 import {
   createSponsorshipRequest,
@@ -43,6 +43,7 @@ export default function SponsorshipForm({ request, onSaved = () => {} }) {
   const [saving, setSaving] = useState(false);
 
   const isEditing = Boolean(request?._id);
+  const cancelTo = isEditing ? `/sponsorships/${request._id}` : "/sponsorships";
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -79,25 +80,19 @@ export default function SponsorshipForm({ request, onSaved = () => {} }) {
   }
 
   return (
-    <main className="sponsorship-form-page">
-      <header>
-        <p className="eyebrow">FundBridge Sponsorship Board</p>
-        <h1>
-          {isEditing
-            ? "Edit sponsorship request"
-            : "Create sponsorship request"}
-        </h1>
-        <p>
-          Share the event details sponsors need to decide whether they can help.
-        </p>
-      </header>
+    <section className="sponsorship-form">
+      <h1>
+        {isEditing ? "Edit sponsorship request" : "Create sponsorship request"}
+      </h1>
+      <p className="sponsorship-form__intro">
+        Share the event details sponsors need to decide whether they can help.
+      </p>
 
-      <form className="sponsorship-form" onSubmit={handleSubmit}>
-        {error && <p role="alert">{error}</p>}
-
-        <label>
-          Event type
+      <form onSubmit={handleSubmit}>
+        <div className="sponsorship-form__field">
+          <label htmlFor="sponsorship-event-type">Event type</label>
           <select
+            id="sponsorship-event-type"
             name="eventType"
             value={formData.eventType}
             onChange={handleChange}
@@ -110,22 +105,24 @@ export default function SponsorshipForm({ request, onSaved = () => {} }) {
               </option>
             ))}
           </select>
-        </label>
+        </div>
 
-        <label>
-          Event date
+        <div className="sponsorship-form__field">
+          <label htmlFor="sponsorship-event-date">Event date</label>
           <input
+            id="sponsorship-event-date"
             name="eventDate"
             type="date"
             value={formData.eventDate}
             onChange={handleChange}
             required
           />
-        </label>
+        </div>
 
-        <label>
-          Sponsorship budget
+        <div className="sponsorship-form__field">
+          <label htmlFor="sponsorship-budget">Sponsorship budget ($)</label>
           <input
+            id="sponsorship-budget"
             name="budget"
             type="number"
             min="1"
@@ -134,11 +131,12 @@ export default function SponsorshipForm({ request, onSaved = () => {} }) {
             onChange={handleChange}
             required
           />
-        </label>
+        </div>
 
-        <label>
-          Expected audience size
+        <div className="sponsorship-form__field">
+          <label htmlFor="sponsorship-audience">Expected audience size</label>
           <input
+            id="sponsorship-audience"
             name="audienceSize"
             type="number"
             min="0"
@@ -147,11 +145,12 @@ export default function SponsorshipForm({ request, onSaved = () => {} }) {
             onChange={handleChange}
             required
           />
-        </label>
+        </div>
 
-        <label>
-          Location
+        <div className="sponsorship-form__field sponsorship-form__field--wide">
+          <label htmlFor="sponsorship-location">Location</label>
           <input
+            id="sponsorship-location"
             name="location"
             type="text"
             value={formData.location}
@@ -159,11 +158,12 @@ export default function SponsorshipForm({ request, onSaved = () => {} }) {
             placeholder="Boston, MA or Remote"
             required
           />
-        </label>
+        </div>
 
-        <label>
-          Sponsor benefits
+        <div className="sponsorship-form__field sponsorship-form__field--wide">
+          <label htmlFor="sponsorship-benefits">Sponsor benefits</label>
           <textarea
+            id="sponsorship-benefits"
             name="sponsorBenefits"
             value={formData.sponsorBenefits}
             onChange={handleChange}
@@ -171,11 +171,12 @@ export default function SponsorshipForm({ request, onSaved = () => {} }) {
             rows="4"
             required
           />
-        </label>
+        </div>
 
-        <label>
-          Description
+        <div className="sponsorship-form__field sponsorship-form__field--wide">
+          <label htmlFor="sponsorship-description">Description</label>
           <textarea
+            id="sponsorship-description"
             name="description"
             value={formData.description}
             onChange={handleChange}
@@ -184,23 +185,22 @@ export default function SponsorshipForm({ request, onSaved = () => {} }) {
             maxLength="1000"
             required
           />
-        </label>
+        </div>
 
-        <div className="form-actions">
+        {error && (
+          <p className="sponsorship-form__error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className="sponsorship-form__actions">
           <button type="submit" disabled={saving}>
-            {saving
-              ? "Saving..."
-              : isEditing
-                ? "Save changes"
-                : "Create request"}
+            {saving ? "Saving…" : isEditing ? "Save changes" : "Create request"}
           </button>
-
-          <button type="button" onClick={() => navigate(-1)} disabled={saving}>
-            Cancel
-          </button>
+          <Link to={cancelTo}>Cancel</Link>
         </div>
       </form>
-    </main>
+    </section>
   );
 }
 
