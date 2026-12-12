@@ -36,6 +36,12 @@ export default function OpportunityCard({
       </h2>
       <p className="opportunity-card__org">{opportunity.organization}</p>
 
+      {opportunity.eligibility && (
+        <p className="opportunity-card__eligibility">
+          <strong>Eligibility:</strong> {opportunity.eligibility}
+        </p>
+      )}
+
       <dl className="opportunity-card__facts">
         <div>
           <dt>Type</dt>

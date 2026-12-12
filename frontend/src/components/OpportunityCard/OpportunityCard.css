@@ -56,3 +56,8 @@
   margin: 0;
   font-weight: 600;
 }
+
+.opportunity-card__eligibility {
+  margin: 0;
+  font-size: 0.95rem;
+}
