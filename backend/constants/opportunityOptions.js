@@ -14,9 +14,17 @@ export const INDUSTRIES = [
   "Hardware",
   "Health",
   "Social Impact",
+  "Arts",
+  "Other",
 ];
 
-export const STARTUP_STAGES = ["Idea", "Pre-seed", "Seed", "Series A"];
+export const STARTUP_STAGES = [
+  "Idea",
+  "Pre-seed",
+  "Seed",
+  "Series A",
+  "Not applicable",
+];
 
 export const DEADLINE_STATUS_FILTERS = [
   "upcoming",

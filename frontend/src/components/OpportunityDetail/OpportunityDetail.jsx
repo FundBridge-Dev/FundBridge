@@ -14,6 +14,14 @@ import {
 } from "../../utils/formatOpportunity.js";
 import "./OpportunityDetail.css";
 
+function savedBoardSearch() {
+  try {
+    return sessionStorage.getItem("opportunityBoardSearch") || "";
+  } catch {
+    return "";
+  }
+}
+
 export default function OpportunityDetail({ user = null }) {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -23,6 +31,7 @@ export default function OpportunityDetail({ user = null }) {
   const { savedByOpportunityId, save, changeStatus, remove } =
     useSavedOpportunities(user);
   const userId = user?.id;
+  const boardLink = `/opportunities${savedBoardSearch()}`;
 
   useEffect(() => {
     let ignore = false;
@@ -45,7 +54,7 @@ export default function OpportunityDetail({ user = null }) {
     setDeleting(true);
     try {
       await deleteOpportunity(id);
-      navigate("/opportunities", { replace: true });
+      navigate(boardLink, { replace: true });
     } catch (err) {
       setError(err.message);
       setDeleting(false);
@@ -56,7 +65,7 @@ export default function OpportunityDetail({ user = null }) {
     return (
       <section className="status-message">
         <p role="alert">{error}</p>
-        <Link to="/opportunities">Back to opportunities</Link>
+        <Link to={boardLink}>Back to opportunities</Link>
       </section>
     );
   }
@@ -69,7 +78,7 @@ export default function OpportunityDetail({ user = null }) {
 
   return (
     <article className="opportunity-detail">
-      <Link className="opportunity-detail__back" to="/opportunities">
+      <Link className="opportunity-detail__back" to={boardLink}>
         ← All opportunities
       </Link>
 

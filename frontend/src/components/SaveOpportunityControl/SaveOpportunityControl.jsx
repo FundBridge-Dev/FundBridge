@@ -33,7 +33,7 @@ export default function SaveOpportunityControl({
       <Link
         className="save-control__login"
         to="/login"
-        state={{ from: location.pathname }}
+        state={{ from: location }}
       >
         Log in to save
       </Link>
