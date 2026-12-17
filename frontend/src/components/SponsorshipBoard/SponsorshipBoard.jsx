@@ -69,7 +69,7 @@ export default function SponsorshipBoard({ pageSize = 12 }) {
         const result = await searchSponsorshipRequests({
           q: query,
           eventType,
-          location,
+          location: location.trim(),
           minBudget,
           maxBudget,
           minAudienceSize,
